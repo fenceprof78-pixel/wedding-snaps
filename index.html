@@ -42,7 +42,7 @@ h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:1.7r
 .chips{display:flex;gap:10px;overflow-x:auto;padding:12px 14px;max-width:100%}
 .chip{flex:none;width:54px;height:54px;border-radius:50%;border:2px solid transparent;background:#25313e center/cover;color:#fff;font:400 .7rem 'Jost',sans-serif;cursor:pointer;padding:0}
 .chip.sel{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
-.ctl{display:flex;align-items:center;justify-content:center;gap:26px;padding:4px 0 16px;min-height:84px}
+.ctl{display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 0 16px;min-height:84px}
 .shut{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:#ffffff33;cursor:pointer}
 .ic{background:#ffffff1f;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:500 .95rem 'Jost',sans-serif;cursor:pointer}
 .ic.go{background:var(--accent)}
@@ -110,14 +110,18 @@ function cover(ctx, s, sw, sh, x, y, w, h, fy = .5) {
   ctx.drawImage(s, x - (dw - w) / 2, y - (dh - h) * fy, dw, dh);
 }
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
-function compose(cv, src, sw, sh, ti, scale) {
+function compose(cv, src, sw, sh, ti, scale, mirror) {
   const c = cv.getContext('2d'), W = 1080, H2 = 1350, k = scale || 1;
   if (cv.width !== W * k) { cv.width = W * k; cv.height = H2 * k; }
   c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingQuality = 'high';
-  if (ti < 0) { cover(c, src, sw, sh, 0, 0, W, H2); return; }
+  const drawG = (x, y, w, h) => {          /* guest picture, flipped like a mirror when asked */
+    if (!mirror) return cover(c, src, sw, sh, x, y, w, h);
+    c.save(); c.translate(x + w, 0); c.scale(-1, 1); cover(c, src, sw, sh, 0, y, w, h); c.restore();
+  };
+  if (ti < 0) { drawG(0, 0, W, H2); return; }
   const t = TPL[ti];
   c.fillStyle = '#f7fafd'; c.fillRect(0, 0, W, H2);
-  c.save(); rr(c, 50, 50, 980, 860, 34); c.clip(); cover(c, src, sw, sh, 50, 50, 980, 860); c.restore();
+  c.save(); rr(c, 50, 50, 980, 860, 34); c.clip(); drawG(50, 50, 980, 860); c.restore();
   c.save(); rr(c, 50, 940, 980, 360, 34); c.clip();
   if (t.img.naturalWidth) cover(c, t.img, t.img.naturalWidth, t.img.naturalHeight, 50, 940, 980, 360, t.fy);
   const g = c.createLinearGradient(0, 940, 0, 1300); g.addColorStop(.3, 'rgba(20,40,70,0)'); g.addColorStop(1, 'rgba(20,40,70,.6)');
@@ -128,7 +132,7 @@ function compose(cv, src, sw, sh, ti, scale) {
 }
 
 /* ---- live camera with frame ---- */
-let snap, stream, facing = 'environment', tsel = 0, frozen = false, raf;
+let snap, stream, facing = 'user', mirror = true, tsel = 0, frozen = false, raf;
 const vid = $('vid'), cv = $('cv');
 function chips() {
   $('chips').replaceChildren();
@@ -141,7 +145,8 @@ function chips() {
 function controls(shot) {
   const k = $('ctl'); k.replaceChildren();
   const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = fn; k.append(b); return b; };
-  if (!shot) { mk('✕', 'ic', closeCam); mk('', 'shut', snapNow).setAttribute('aria-label', 'Take photo'); mk('⟲ Flip', 'ic', flip); }
+  if (!shot) { mk('✕', 'ic', closeCam); mk('', 'shut', snapNow).setAttribute('aria-label', 'Take photo'); mk('⟲', 'ic', flip).setAttribute('aria-label', 'Flip camera');
+    const m = mk('🪞 ' + (mirror ? 'On' : 'Off'), 'ic', () => { mirror = !mirror; m.textContent = '🪞 ' + (mirror ? 'On' : 'Off'); }); }
   else { mk('Retake', 'ic', () => { frozen = false; controls(false); }); mk('Use this photo ♥', 'ic go', useShot); }
 }
 async function startStream() {
@@ -154,23 +159,23 @@ async function openCam() {
   try { await startStream(); } catch (e) { return $('camPhoto').click(); }
   frozen = false; chips(); controls(false); $('cam').classList.add('on');
   try { await document.fonts.load('italic 500 80px "Cormorant Garamond"'); } catch (e) {}
-  (function loop() { if (!frozen && vid.videoWidth) compose(cv, vid, vid.videoWidth, vid.videoHeight, tsel); raf = requestAnimationFrame(loop); })();
+  (function loop() { if (!frozen && vid.videoWidth) compose(cv, vid, vid.videoWidth, vid.videoHeight, tsel, 1, mirror); raf = requestAnimationFrame(loop); })();
 }
 function closeCam() { cancelAnimationFrame(raf); stream && stream.getTracks().forEach(t => t.stop()); $('cam').classList.remove('on'); }
-async function flip() { facing = facing === 'environment' ? 'user' : 'environment'; try { await startStream(); } catch (e) {} }
+async function flip() { facing = facing === 'environment' ? 'user' : 'environment'; mirror = facing === 'user'; controls(false); try { await startStream(); } catch (e) {} }
 function snapNow() {                      /* keep the full-resolution frame */
   snap = document.createElement('canvas'); snap.width = vid.videoWidth; snap.height = vid.videoHeight;
   snap.getContext('2d').drawImage(vid, 0, 0); frozen = true; controls(true);
 }
 function useShot() {                      /* 3240 x 4050 px (13 MP) final */
-  const o = document.createElement('canvas'); compose(o, snap, snap.width, snap.height, tsel, 3);
+  const o = document.createElement('canvas'); compose(o, snap, snap.width, snap.height, tsel, 3, mirror);
   o.toBlob(b => { closeCam(); uploadAll([b]); }, 'image/jpeg', .95);
 }
 async function framedFile(f) {            /* fallback when the live camera is blocked */
   try {
     const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }), o = document.createElement('canvas');
     o.width = 1080; o.height = 1350; await document.fonts.load('italic 500 80px "Cormorant Garamond"').catch(() => {});
-    compose(o, bmp, bmp.width, bmp.height, tsel, 3);
+    compose(o, bmp, bmp.width, bmp.height, tsel, 3, false);
     return await new Promise(r => o.toBlob(r, 'image/jpeg', .95));
   } catch (e) { return f; }
 }
@@ -239,11 +244,14 @@ async function loadGallery() {
     const r = await fetch(base + 'list/' + CONFIG.bucket, { method: 'POST',
       headers: { ...H, 'Content-Type': 'application/json' },
       body: JSON.stringify({ prefix: '', limit: 500, sortBy: { column: 'created_at', order: 'desc' } }) });
-    const files = (await r.json()).filter(f => f.name && f.id);
+    const j = await r.json();
+    if (!r.ok || !Array.isArray(j)) throw new Error(j.message || ('error ' + r.status));
+    $('demo').hidden = true;
+    const files = j.filter(f => f.name && f.id);
     if (files.length < 500) tiles.forEach((w, n) => { if (!files.some(f => f.name === n)) { w.remove(); tiles.delete(n); const i = items.findIndex(x => x.name === n); if (i > -1) items.splice(i, 1); } });
     const fresh = files.filter(f => !seen.has(f.name)), first = seen.size === 0;
     (first ? fresh : fresh.reverse()).forEach(f => addTile(base + 'public/' + CONFIG.bucket + '/' + encodeURIComponent(f.name), f.name, !first));
-  } catch (e) { console.error(e); }
+  } catch (e) { console.error(e); $('demo').hidden = false; $('demo').textContent = 'The album could not load (' + e.message + '). Check the Supabase URL, key and SQL policies.'; }
 }
 function send(file, name) {
   return new Promise((ok, fail) => {
