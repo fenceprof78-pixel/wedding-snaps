@@ -45,7 +45,19 @@ h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:1.7r
 /* camera */
 #cam{position:fixed;inset:0;background:#0d1319;z-index:50;display:none;flex-direction:column;align-items:center;color:#fff;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 #cam.on{display:flex}
-#cv{flex:1;min-height:0;max-width:100%;aspect-ratio:1080/1350;margin-top:8px;border-radius:14px;background:#000}
+/* The camera picture sits in a "window", the chosen photo shows underneath with the names (same layout as the saved photo) */
+#stage{container-type:inline-size;position:relative;flex:1;min-height:0;aspect-ratio:1080/1350;max-width:100%;margin-top:8px;border-radius:14px;overflow:hidden;background:#f7fafd}
+#win{position:absolute;left:4.63%;top:3.7%;width:90.74%;height:63.7%;border-radius:3.1cqw;overflow:hidden;background:#000}
+#vid{width:100%;height:100%;object-fit:cover;display:block}
+#strip{position:absolute;left:4.63%;top:69.63%;width:90.74%;height:26.67%;border-radius:3.1cqw;overflow:hidden;background-size:cover;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:3.5cqw;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.4)}
+#strip::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(20,40,70,.6))}
+#strip>*{position:relative}
+#cName{font:italic 500 7.8cqw 'Cormorant Garamond',Georgia,serif}
+#cDate{font:400 2.8cqw Jost,sans-serif;margin-top:.4em}
+/* "None" frame: the camera fills everything */
+#stage.plain{background:#000}
+#stage.plain #win{left:0;top:0;width:100%;height:100%;border-radius:0}
+#stage.plain #strip{display:none}
 .chips{display:flex;gap:10px;overflow-x:auto;padding:12px 14px;max-width:100%}
 .chip{flex:none;width:54px;height:54px;border-radius:50%;border:2px solid transparent;background:#25313e center/cover;color:#fff;font:400 .7rem 'Jost',sans-serif;cursor:pointer;padding:0}
 .chip.sel{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
