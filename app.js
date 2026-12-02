@@ -66,16 +66,28 @@ function compose(cv, src, sw, sh, ti, scale, mirror) {
   c.font = '400 30px Jost,sans-serif'; c.fillText(CONFIG.date.toUpperCase(), W / 2, 1262); c.shadowBlur = 0;
 }
 
-/* ---- live camera with frame ---- */
-let snap, stream, facing = 'user', mirror = true, tsel = 0, frozen = false, raf;
-const vid = $('vid'), cv = $('cv');
+/* ---- live camera with frame ----
+   The preview is the phone's own <video> shown directly, so it stays smooth and steady.
+   The frame around it is plain CSS (see #stage in style.css). The canvas is only used
+   once, at the very end, to make the final high-resolution photo. */
+let snap, stream, facing = 'user', mirror = true, tsel = 0, busy = false;
+const vid = $('vid');
+
+/* Updates the frame around the live preview (picture strip, names, mirror) to match the current choices */
+function applyTpl() {
+  const t = TPL[tsel];
+  $('stage').classList.toggle('plain', tsel < 0);
+  if (t) { $('strip').style.backgroundImage = 'url(' + t.src + ')'; $('strip').style.backgroundPosition = 'center ' + (t.fy * 100) + '%'; }
+  $('cName').textContent = CONFIG.couple; $('cDate').textContent = CONFIG.date.toUpperCase();
+  vid.style.transform = mirror ? 'scaleX(-1)' : 'none';
+}
 /* Draws the row of small round frame choices at the bottom of the camera */
 function chips() {
   $('chips').replaceChildren();
   [...TPL.map((t, i) => [i, t.src]), [-1, null]].forEach(([i, s]) => {
     const b = document.createElement('button'); b.className = 'chip' + (i === tsel ? ' sel' : '');
     if (s) b.style.backgroundImage = 'url(' + s + ')'; else b.textContent = 'None';
-    b.onclick = () => { tsel = i; chips(); }; $('chips').append(b);
+    b.onclick = () => { tsel = i; chips(); applyTpl(); }; $('chips').append(b);
   });
 }
 /* Draws the buttons under the camera. shot=false: close / shutter / flip / mirror. shot=true: retake / use photo */
@@ -83,33 +95,45 @@ function controls(shot) {
   const k = $('ctl'); k.replaceChildren();
   const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = fn; k.append(b); return b; };
   if (!shot) { mk('✕', 'ic', closeCam); mk('', 'shut', snapNow).setAttribute('aria-label', 'Take photo'); mk('⟲', 'ic', flip).setAttribute('aria-label', 'Flip camera');
-    const m = mk('🪞 ' + (mirror ? 'On' : 'Off'), 'ic', () => { mirror = !mirror; m.textContent = '🪞 ' + (mirror ? 'On' : 'Off'); }); }
-  else { mk('Retake', 'ic', () => { frozen = false; controls(false); }); mk('Use this photo ♥', 'ic go', useShot); }
+    const m = mk('🪞 ' + (mirror ? 'On' : 'Off'), 'ic', () => { mirror = !mirror; m.textContent = '🪞 ' + (mirror ? 'On' : 'Off'); applyTpl(); }); }
+  else { mk('Retake', 'ic', () => { vid.play(); controls(false); }); mk('Use this photo ♥', 'ic go', useShot); }
 }
-/* Starts (or restarts) the phone camera, asking for the highest resolution it can give */
+/* Starts (or restarts) the phone camera.
+   If the browser can take full-sensor stills (ImageCapture), the live preview runs at smooth 1080p
+   and the photo itself is taken at full resolution. Otherwise it asks for 4K video and uses a frame from it. */
 async function startStream() {
   stream && stream.getTracks().forEach(t => t.stop());
-  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false });
+  const hq = 'ImageCapture' in window;
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+    facingMode: facing, width: { ideal: hq ? 1920 : 3840 }, height: { ideal: hq ? 1080 : 2160 }, frameRate: { ideal: 30, max: 30 } } });
+  try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}  /* keep focus steady where supported */
   vid.srcObject = stream; await vid.play();
 }
 /* Opens the camera screen. If the camera is blocked, falls back to the phone's normal camera picker */
 async function openCam() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return $('camPhoto').click();
   try { await startStream(); } catch (e) { return $('camPhoto').click(); }
-  frozen = false; chips(); controls(false); $('cam').classList.add('on');
+  chips(); controls(false); applyTpl(); $('cam').classList.add('on');
   try { await document.fonts.load('italic 500 80px "Cormorant Garamond"'); } catch (e) {}
-  (function loop() { if (!frozen && vid.videoWidth) compose(cv, vid, vid.videoWidth, vid.videoHeight, tsel, 1, mirror); raf = requestAnimationFrame(loop); })();
 }
 /* Turns the camera off and hides the camera screen */
-function closeCam() { cancelAnimationFrame(raf); stream && stream.getTracks().forEach(t => t.stop()); $('cam').classList.remove('on'); }
+function closeCam() { stream && stream.getTracks().forEach(t => t.stop()); vid.srcObject = null; $('cam').classList.remove('on'); }
 /* Switches between front and back camera. The front camera is mirrored, the back one is not */
-async function flip() { facing = facing === 'environment' ? 'user' : 'environment'; mirror = facing === 'user'; controls(false); try { await startStream(); } catch (e) {} }
-/* Shutter pressed: copy the current video frame at full size and freeze the preview */
-function snapNow() {                      /* keep the full-resolution frame */
-  snap = document.createElement('canvas'); snap.width = vid.videoWidth; snap.height = vid.videoHeight;
-  snap.getContext('2d').drawImage(vid, 0, 0); frozen = true; controls(true);
+async function flip() { facing = facing === 'environment' ? 'user' : 'environment'; mirror = facing === 'user'; controls(false); try { await startStream(); applyTpl(); } catch (e) {} }
+/* Shutter pressed: take the best still the phone can give (full sensor if possible, else a full-size video frame), then freeze */
+async function snapNow() {
+  if (busy || !vid.videoWidth) return; busy = true; snap = null;
+  if ('ImageCapture' in window) {
+    try {
+      const blob = await Promise.race([new ImageCapture(stream.getVideoTracks()[0]).takePhoto(), new Promise((_, no) => setTimeout(no, 2500))]);
+      snap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    } catch (e) { snap = null; }
+  }
+  if (!snap) { snap = document.createElement('canvas'); snap.width = vid.videoWidth; snap.height = vid.videoHeight; snap.getContext('2d').drawImage(vid, 0, 0); }
+  vid.pause(); busy = false; controls(true);
 }
-function useShot() {                      /* 3240 x 4050 px (13 MP) final */
+/* "Use this photo": builds the final 3240 x 4050 px (13 MP) framed picture and uploads it */
+function useShot() {
   const o = document.createElement('canvas'); compose(o, snap, snap.width, snap.height, tsel, 3, mirror);
   o.toBlob(b => { closeCam(); uploadAll([b]); }, 'image/jpeg', .95);
 }
