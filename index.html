@@ -41,10 +41,13 @@
 
 <!-- Full-screen camera (hidden until "Take a photo now") -->
 <div id="cam">
-  <canvas id="cv" width="1080" height="1350"></canvas>
+  <!-- The live preview + its frame. Shown with plain HTML/CSS so it is smooth. -->
+  <div id="stage">
+    <div id="win"><video id="vid" playsinline muted autoplay></video></div>
+    <div id="strip"><div id="cName"></div><div id="cDate"></div></div>
+  </div>
   <div class="chips" id="chips"></div>
   <div class="ctl" id="ctl"></div>
-  <video id="vid" playsinline muted hidden></video>
 </div>
 
 
