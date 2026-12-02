@@ -84,8 +84,8 @@ h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:1.7r
 const CONFIG = {
   couple: "Alvin & Joan",
   date: "Wedding Day, 2026",
-  supabaseUrl: "",      // e.g. https://abcd1234.supabase.co
-  supabaseKey: "",      // the "anon public" key
+  supabaseUrl: "https://vexbggnzehguwcmibprr.supabase.co",      // e.g. https://abcd1234.supabase.co
+  supabaseKey: "sb_publishable_URkGoMOlEyBM5v251bteNQ_wuLMyli0",      // the "anon public" key
   bucket: "wedding-photos",
   maxMB: 50,
   adminPin: ""          // optional: set e.g. "7391", then open your link with ?admin=7391 to delete anything
@@ -96,7 +96,8 @@ $('date').textContent = CONFIG.date;
 const live = CONFIG.supabaseUrl && CONFIG.supabaseKey;
 if (!live) $('demo').hidden = false;
 const base = CONFIG.supabaseUrl + '/storage/v1/object/';
-const H = { apikey: CONFIG.supabaseKey, Authorization: 'Bearer ' + CONFIG.supabaseKey };
+const H = CONFIG.supabaseKey.startsWith('sb_') ? { apikey: CONFIG.supabaseKey }   /* new publishable key */
+  : { apikey: CONFIG.supabaseKey, Authorization: 'Bearer ' + CONFIG.supabaseKey };
 const isVideo = n => /\.(mp4|mov|webm|m4v)$/i.test(n);
 
 /* ---- frame templates (fy = which height of the photo stays visible) ---- */
