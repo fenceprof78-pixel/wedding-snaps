@@ -1,0 +1,56 @@
+/* =====================================================
+   style.css - how the wedding page looks
+   ===================================================== */
+
+/* ===== Colours: light mode, then dark mode (follows the phone's setting) ===== */
+:root{--bg:#f4f8fc;--card:#fff;--ink:#2b3a4a;--soft:#6b7f94;--accent:#7fa3c7;--line:#dbe6f1}
+@media (prefers-color-scheme:dark){:root{--bg:#141b24;--card:#1d2733;--ink:#eaf1f8;--soft:#9db1c6;--accent:#8fb4d9;--line:#2b3947}}
+/* ===== Page basics ===== */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Jost',system-ui,sans-serif;font-weight:300;text-align:center;padding-bottom:40px}
+/* ===== Top of the page: cover photo, date, intro text ===== */
+.hero img{width:100%;max-width:720px;aspect-ratio:4/3.1;object-fit:cover;display:block;margin:0 auto;border-radius:0 0 32px 32px;box-shadow:0 12px 40px rgba(60,100,150,.25)}
+.date{letter-spacing:.3em;text-transform:uppercase;font-size:.75rem;color:var(--soft);margin-top:22px}
+.msg{max-width:360px;margin:12px auto 22px;color:var(--soft);line-height:1.5;padding:0 16px}
+/* ===== Buttons and upload progress bar ===== */
+.btns{display:flex;flex-direction:column;gap:10px;align-items:center}
+.btn{width:min(80vw,300px);background:var(--accent);color:#fff;border:0;border-radius:999px;padding:16px 24px;font:500 1rem 'Jost',sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(80,120,170,.35)}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--accent);box-shadow:none}
+.btn:disabled{opacity:.6}
+#status{min-height:1.4em;margin:14px 0 0;font-size:.9rem;color:var(--soft)}
+.bar{width:min(80vw,300px);height:6px;border-radius:3px;background:var(--line);margin:10px auto 0;overflow:hidden;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+/* ===== "Live album" blinking red dot ===== */
+.livetag{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-top:30px}
+.livetag i{width:8px;height:8px;border-radius:50%;background:#e4574f;animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}
+h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:1.7rem;margin:6px 0 14px}
+/* ===== Photo album grid (2 columns on phones, 3 on wider screens) ===== */
+.grid{columns:2;column-gap:8px;max-width:640px;margin:0 auto;padding:0 10px}
+@media(min-width:600px){.grid{columns:3}}
+/* ===== One photo/video tile + its download and delete buttons ===== */
+.tile{position:relative;margin:0 0 8px;break-inside:avoid;border-radius:12px;overflow:hidden;background:var(--line)}
+.tile>img,.tile>video{width:100%;display:block}
+.tile.new{animation:pop .6s ease}
+.dl.del{right:52px}
+.dl{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(20,30,40,.55);color:#fff;font-size:1rem;cursor:pointer}
+/* ===== Full-screen photo viewer (lightbox) ===== */
+#lb{position:fixed;inset:0;background:rgba(8,12,18,.95);z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+#lb.on{display:flex}#lb img{max-width:100%;max-height:78vh;border-radius:10px}
+#lb .row{display:flex;gap:12px}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+/* ===== Message box shown when the album cannot load ===== */
+.note{max-width:420px;margin:16px auto;padding:10px 14px;border:1px dashed var(--accent);border-radius:12px;font-size:.8rem;color:var(--soft)}
+/* ===== Full-screen camera: preview, frame choices, shutter row ===== */
+/* camera */
+#cam{position:fixed;inset:0;background:#0d1319;z-index:50;display:none;flex-direction:column;align-items:center;color:#fff;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#cam.on{display:flex}
+#cv{flex:1;min-height:0;max-width:100%;aspect-ratio:1080/1350;margin-top:8px;border-radius:14px;background:#000}
+.chips{display:flex;gap:10px;overflow-x:auto;padding:12px 14px;max-width:100%}
+.chip{flex:none;width:54px;height:54px;border-radius:50%;border:2px solid transparent;background:#25313e center/cover;color:#fff;font:400 .7rem 'Jost',sans-serif;cursor:pointer;padding:0}
+.chip.sel{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.ctl{display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 0 16px;min-height:84px}
+.shut{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:#ffffff33;cursor:pointer}
+.ic{background:#ffffff1f;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:500 .95rem 'Jost',sans-serif;cursor:pointer}
+.ic.go{background:var(--accent)}
+.lbl{font-size:.75rem;letter-spacing:.15em;text-transform:uppercase;color:#9db1c6}

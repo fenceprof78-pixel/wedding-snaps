@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!--
+  index.html - the structure of the page (what is on it).
+  Looks:     style.css
+  Behaviour: app.js  (your Supabase URL/key and names go at the top of this file)
+  Pictures:  images/
+-->
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alvin &amp; Joan · Wedding Memories</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Top section: cover photo, date, message and the three buttons -->
+<header class="hero">
+  <img src="images/hero.jpg" alt="Alvin & Joan">
+  <div class="date" id="date"></div>
+  <p class="msg">Help us keep the memories. Share your photos and videos from today. Every moment you caught is a gift to us.</p>
+  <input id="pick" type="file" accept="image/*,video/*" multiple hidden>
+  <input id="camPhoto" type="file" accept="image/*" capture="environment" hidden>
+  <input id="camVideo" type="file" accept="video/*" capture="environment" hidden>
+  <div class="btns">
+    <button class="btn" id="liveBtn">📸 Take a photo now</button>
+    <button class="btn alt" id="vidBtn">🎥 Record a video</button>
+    <button class="btn alt" id="upBtn">🖼️ Share from my gallery</button>
+  </div>
+  <div class="bar" id="bar"><i></i></div>
+  <p id="status"></p>
+  <div class="note" id="demo" hidden>Preview mode: Supabase is not connected yet, so photos only show on this device. See the setup notes inside this file.</div>
+</header>
+<!-- Album: updates by itself, newest photos first -->
+<div class="livetag"><i></i> Live album</div>
+<h2>The memories</h2>
+<button class="btn alt" id="zipBtn" style="width:auto;padding:10px 22px;margin-bottom:14px">⬇ Download all (zip)</button>
+<main class="grid" id="grid"></main>
+
+<!-- Full-screen photo viewer -->
+<div id="lb"><img id="lbImg" alt=""><div class="row"><button class="ic go" id="lbDl">⬇ Download</button><button class="ic" id="lbDel" style="color:#ff9a94">🗑 Delete</button><button class="ic" id="lbX">Close</button></div></div>
+
+<!-- Full-screen camera (hidden until "Take a photo now") -->
+<div id="cam">
+  <canvas id="cv" width="1080" height="1350"></canvas>
+  <div class="chips" id="chips"></div>
+  <div class="ctl" id="ctl"></div>
+  <video id="vid" playsinline muted hidden></video>
+</div>
+
+
+<script src="app.js"></script>
+</body></html>
